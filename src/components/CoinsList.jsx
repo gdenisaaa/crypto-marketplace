@@ -2,6 +2,8 @@ import React from "react";
 import useCoins from "../api/useCoins";
 import { useNavigate } from "react-router-dom";
 
+const PAGE_SIZE = 20;
+
 const currencySymbols = {
   usd: "$",
   eur: "€",
@@ -17,10 +19,7 @@ const formatPercent = (value) =>
   typeof value === "number" ? `${value.toFixed(2)}%` : "N/A";
 
 const CoinsList = ({ currency, search, page, setPage }) => {
-  const { data, isLoading, isFetching, error, refetch } = useCoins(
-    currency,
-    page
-  );
+  const { data, isLoading, isFetching, error, refetch } = useCoins(currency);
 
   const navigate = useNavigate();
 
@@ -28,12 +27,19 @@ const CoinsList = ({ currency, search, page, setPage }) => {
 
   const coins = Array.isArray(data) ? data : [];
 
+  // search runs over all the loaded coins, not just the ones on screen
   const filteredCoins = coins.filter((coin) =>
     (coin.name ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
-  // Last page = the API returned fewer than 20 coins (or nothing).
-  const isLastPage = coins.length < 20;
+  // split into pages of 20 in the browser
+  const totalPages = Math.max(1, Math.ceil(filteredCoins.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visibleCoins = filteredCoins.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+  const isLastPage = currentPage >= totalPages;
 
   return (
     <section>
@@ -67,7 +73,7 @@ const CoinsList = ({ currency, search, page, setPage }) => {
       )}
 
       {/* coins */}
-      {filteredCoins.map((coin) => (
+      {visibleCoins.map((coin) => (
         <div
           key={coin.id}
           className="flex justify-start max-w-4xl mx-auto px-6 py-4 text-white text-lg md:text-xl"
@@ -105,32 +111,28 @@ const CoinsList = ({ currency, search, page, setPage }) => {
 
       {/* pagination */}
       <div className="flex justify-center gap-4 mt-8">
-        {!isFetching && (
-          <button
-            onClick={() => setPage(Math.max(1, page - 1))}
-            className="px-4 py-2 bg-emerald-700 rounded disabled:opacity-50"
-            disabled={page === 1}
-          >
-            Previous
-          </button>
-        )}
+        <button
+          onClick={() => setPage(Math.max(1, currentPage - 1))}
+          className="px-4 py-2 bg-emerald-700 rounded disabled:opacity-50"
+          disabled={currentPage === 1}
+        >
+          Previous
+        </button>
 
         <span className="text-white font-semibold px-4 py-2 flex items-center gap-2">
-          Page {page}
+          Page {currentPage} of {totalPages}
           {isFetching && (
             <span className="h-6 w-6 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin"></span>
           )}
         </span>
 
-        {!isFetching && (
-          <button
-            onClick={() => setPage(page + 1)}
-            className="px-4 py-2 bg-emerald-700 rounded disabled:opacity-50"
-            disabled={isLastPage}
-          >
-            Next
-          </button>
-        )}
+        <button
+          onClick={() => setPage(currentPage + 1)}
+          className="px-4 py-2 bg-emerald-700 rounded disabled:opacity-50"
+          disabled={isLastPage}
+        >
+          Next
+        </button>
       </div>
     </section>
   );
