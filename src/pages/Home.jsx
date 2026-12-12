@@ -6,7 +6,8 @@ const Home = ({ currency }) => {
   const [search, setSearch] = useState("");
   const { pageNum } = useParams();
   const navigate = useNavigate();
-  const page = Number(pageNum);
+  // /page/abc or /page/0 would give NaN or an invalid page, so fall back to 1
+  const page = Math.max(1, parseInt(pageNum, 10) || 1);
 
   const setPage = (newPage) => {
     navigate(`/page/${newPage}`);
@@ -22,13 +23,16 @@ const Home = ({ currency }) => {
           Welcome to the world's largest cryptocurrency marketplace.
         </p>
 
-        <form className="flex flex-col sm:flex-row justify-center items-center gap-4">
+        {/* preventDefault stops the browser from reloading the page on submit */}
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className="flex flex-col sm:flex-row justify-center items-center gap-4"
+        >
           <input
             onChange={(e) => setSearch(e.target.value)}
             value={search}
             type="text"
             placeholder="Search crypto..."
-            required
             className="w-full sm:w-64 px-4 py-2 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-300"
           />
 
