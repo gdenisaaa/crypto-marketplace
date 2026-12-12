@@ -7,14 +7,25 @@ export const coingeckoHeaders = () => {
   return key ? { "x-cg-demo-api-key": key } : {};
 };
 
-const useCoins = (currency, page) => {
+// ONE request for the top 100 coins. The list is split into pages of 20
+// in the browser (see CoinsList.jsx), so clicking Next/Previous makes
+// no extra API calls and can't hit CoinGecko's limits.
+const useCoins = (currency) => {
   return useQuery({
-    queryKey: ["coins", currency, page],
+    queryKey: ["coins", currency],
     queryFn: async () => {
-      const res = await fetch(
-        `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency}&order=market_cap_desc&per_page=20&page=${page}`,
-        { headers: coingeckoHeaders() }
-      );
+      let res;
+      try {
+        res = await fetch(
+          `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency}&order=market_cap_desc&per_page=100&page=1`,
+          { headers: coingeckoHeaders() }
+        );
+      } catch {
+        // the browser gives no details when the API blocks the request (CORS / rate limit)
+        throw new Error(
+          "Couldn't reach the price service (it may be limiting requests). Please wait a minute and try again."
+        );
+      }
 
       if (!res.ok) {
         throw new Error(
@@ -25,10 +36,11 @@ const useCoins = (currency, page) => {
       }
       return res.json();
     },
-    // keep showing the previous page while the next one loads (no flicker)
-    staleTime: 60 * 1000, // reuse a page for 1 minute instead of calling the API again
-    refetchOnWindowFocus: false, // don't call the API every time you click back to the tab
-    retry: 1, // 1 retry instead of 3, so fewer wasted calls  });
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000, // reuse the data for 5 minutes
+    refetchOnWindowFocus: false, // don't call the API every time you return to the tab
+    retry: 1,
+  });
 };
 
 export default useCoins;
