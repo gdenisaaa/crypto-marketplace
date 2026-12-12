@@ -26,8 +26,9 @@ const useCoins = (currency, page) => {
       return res.json();
     },
     // keep showing the previous page while the next one loads (no flicker)
-    placeholderData: keepPreviousData,
-  });
+    staleTime: 60 * 1000, // reuse a page for 1 minute instead of calling the API again
+    refetchOnWindowFocus: false, // don't call the API every time you click back to the tab
+    retry: 1, // 1 retry instead of 3, so fewer wasted calls  });
 };
 
 export default useCoins;
